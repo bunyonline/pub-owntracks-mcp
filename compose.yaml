@@ -1,0 +1,63 @@
+services:
+  owntracks-mcp:
+    build: .
+    image: owntracks-mcp:local
+    init: true
+    restart: unless-stopped
+    read_only: true
+    tmpfs:
+      - "/tmp:size=8m,mode=1777,noexec,nosuid,nodev"
+    cap_drop:
+      - ALL
+    security_opt:
+      - "no-new-privileges:true"
+    mem_limit: 256m
+    cpus: 0.5
+    pids_limit: 64
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+    environment:
+      OTM_LISTEN_ADDRESS: "0.0.0.0"
+      OTM_STATE_DIR: /var/lib/owntracks-mcp
+      OTM_MCP_HOSTNAME: ${OTM_MCP_HOSTNAME:?OTM_MCP_HOSTNAME is required}
+      OTM_INGEST_HOSTNAME: ${OTM_INGEST_HOSTNAME:?OTM_INGEST_HOSTNAME is required}
+      OTM_MCP_PORT: ${OTM_MCP_PORT:?OTM_MCP_PORT is required}
+      OTM_INGEST_PORT: ${OTM_INGEST_PORT:?OTM_INGEST_PORT is required}
+      OTM_HEALTH_PORT: ${OTM_HEALTH_PORT:?OTM_HEALTH_PORT is required}
+      OTM_TRUSTED_PROXIES: ${OTM_TRUSTED_PROXIES:?OTM_TRUSTED_PROXIES is required}
+      OTM_INGEST_USERNAME_FILE: /run/secrets/ingest_username
+      OTM_INGEST_PASSWORD_FILE: /run/secrets/ingest_password
+      OTM_DEVICE_NAME: ${OTM_DEVICE_NAME:?OTM_DEVICE_NAME is required}
+      OTM_OWNER_EMAIL: ${OTM_OWNER_EMAIL:?OTM_OWNER_EMAIL is required}
+      OTM_ACCESS_TEAM: ${OTM_ACCESS_TEAM:?OTM_ACCESS_TEAM is required}
+      OTM_ACCESS_AUD: ${OTM_ACCESS_AUD:?OTM_ACCESS_AUD is required}
+    secrets:
+      - ingest_username
+      - ingest_password
+    ports:
+      - "127.0.0.1:${OTM_MCP_PORT:?OTM_MCP_PORT is required}:${OTM_MCP_PORT:?OTM_MCP_PORT is required}"
+      - "127.0.0.1:${OTM_INGEST_PORT:?OTM_INGEST_PORT is required}:${OTM_INGEST_PORT:?OTM_INGEST_PORT is required}"
+    volumes:
+      - state:/var/lib/owntracks-mcp
+    networks:
+      - otm
+
+secrets:
+  ingest_username:
+    file: ${OTM_INGEST_USERNAME_SECRET:?OTM_INGEST_USERNAME_SECRET is required}
+  ingest_password:
+    file: ${OTM_INGEST_PASSWORD_SECRET:?OTM_INGEST_PASSWORD_SECRET is required}
+
+volumes:
+  state:
+
+networks:
+  otm:
+    driver: bridge
+    ipam:
+      config:
+        - subnet: ${OTM_SUBNET:?OTM_SUBNET is required}
+          gateway: ${OTM_GATEWAY:?OTM_GATEWAY is required}
